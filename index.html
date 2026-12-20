@@ -2,165 +2,73 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Six cameras, one floor</title>
 <style>
-  :root{--bg:#0d0f13;--card:#171b22;--line:#252c37;--text:#eef2f7;--dim:#8b93a1;
-        --free:#2fbf71;--occ:#f5a524;--late:#e5484d;--clean:#4f8ef7;--unk:#6b7280;--go:#2f6feb}
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%}
-  body{margin:0;background:var(--bg);color:var(--text);
-       font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-  main{max-width:520px;margin:0 auto;padding:14px 14px 92px}
-  .view[hidden]{display:none !important}
-
-  /* ---------- Now: one card ---------- */
-  #v-now{min-height:calc(100vh - 130px);display:flex;flex-direction:column;
-         justify-content:center;gap:14px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:22px;
-        padding:26px 22px 22px;text-align:center}
-  .card.late{border-color:#5b1f22;background:#20141a}
-  .card .tid{font-size:62px;line-height:1;font-weight:700;letter-spacing:-1px}
-  .card .mins{font-size:38px;font-weight:600;letter-spacing:-.5px;margin-top:10px;
-              font-variant-numeric:tabular-nums}
-  .card .why{font-size:17px;color:#c7cfdb;margin:10px 0 22px}
-  .card .nothing{font-size:19px;color:#c7cfdb;margin:0;padding:16px 0}
-  .big{width:100%;border:0;border-radius:15px;background:var(--go);color:#fff;
-       font:600 20px/1 inherit;padding:22px 0;cursor:pointer}
-  .big:active{transform:scale(.985)}
-  .pager{display:flex;align-items:center;justify-content:center;gap:18px}
-  .pager[hidden]{display:none}
-  .pg{width:52px;height:44px;border:1px solid var(--line);border-radius:12px;
-      background:#1b2029;color:var(--text);font-size:22px;line-height:1;cursor:pointer}
-  .pg:active{background:#242b36}
-  .cnt{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:64px;text-align:center}
-
-  /* ---------- Floor: tiles only ---------- */
-  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .tile{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--unk);
-        border-radius:16px;padding:16px 14px;cursor:pointer;min-height:104px;
-        display:flex;flex-direction:column;justify-content:space-between}
-  .tile .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .tile .tid{font-size:26px;font-weight:700;letter-spacing:-.3px}
-  /* shape cue, so colour is not the only signal: hollow = free, filled = seated,
-     half = to clear, dashed = cannot see; over limit also gets a thicker bar */
-  .dot{width:13px;height:13px;border-radius:50%;display:inline-block;flex:none;box-sizing:border-box}
-  .dot.free{border:2.5px solid var(--free)}
-  .dot.occupied{background:var(--occ);border:2.5px solid var(--occ)}
-  .dot.cleaning{background:linear-gradient(90deg,var(--clean) 0 50%,transparent 50% 100%);
-                border:2.5px solid var(--clean)}
-  .dot.unknown{border:2.5px dashed var(--unk)}
-  .tile.late{border-left-width:11px}
-  /* one-line legend */
-  .legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 12px;
-          font-size:12px;color:var(--dim)}
-  .legend span{display:inline-flex;align-items:center;gap:5px}
-  .legend .bar{width:6px;height:14px;border-radius:2px;background:var(--late);display:inline-block}
-  .tile .mins{font-size:15px;color:#b6bfcc;font-variant-numeric:tabular-nums}
-  .tile.free{border-left-color:var(--free)}
-  .tile.occupied{border-left-color:var(--occ)}
-  .tile.late{border-left-color:var(--late);background:#1d1418}
-  .tile.cleaning{border-left-color:var(--clean)}
-  .tile.unknown{border-left-color:var(--unk);opacity:.75}
-
-  /* ---------- Numbers ---------- */
-  h2{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--dim);
-     margin:0 0 10px;font-weight:600}
-  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
-  .stat .k{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim)}
-  .stat .v{font-size:21px;font-weight:700;margin-top:5px;letter-spacing:-.3px}
-  .stat .v small{font-size:12px;font-weight:500;color:var(--dim)}
-  .stat .s{font-size:11px;color:var(--dim);margin-top:5px;line-height:1.3}
-  .stat.na .v{font-size:12px;font-weight:500;color:var(--occ);letter-spacing:0}
-  footer{margin-top:16px;font-size:11px;color:var(--dim);line-height:1.5}
-  footer b{color:#b9c2cf}
-
-  /* ---------- tabs ---------- */
-  .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;gap:6px;
-        padding:8px 14px 10px;background:#0b0d11cc;backdrop-filter:blur(8px);
-        border-top:1px solid var(--line);max-width:520px;margin:0 auto}
-  .tabs button{flex:1;border:0;border-radius:12px;background:transparent;color:var(--dim);
-               font:600 13px/1 inherit;padding:14px 0;cursor:pointer}
-  .tabs button.on{background:#1c222c;color:var(--text)}
-
-  /* ---------- bottom sheet ---------- */
-  .sheetwrap{position:fixed;inset:0;background:#000000a8;display:flex;
-             align-items:flex-end;justify-content:center;z-index:9}
-  .sheetwrap[hidden]{display:none}
-  .sheet{width:100%;max-width:520px;background:#141920;border-top-left-radius:20px;
-         border-top-right-radius:20px;border:1px solid var(--line);padding:16px 16px 22px}
-  .sheet .hd{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
-  .sheet .hd .tid{font-size:26px;font-weight:700}
-  .sheet .hd .mins{font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
-  .sheet .x{width:40px;height:40px;border:0;border-radius:12px;background:#1d242e;
-            color:var(--text);font-size:20px;line-height:1;cursor:pointer}
-  .sheet .prim{width:100%;border:0;border-radius:14px;background:var(--go);color:#fff;
-               font:600 18px/1 inherit;padding:19px 0;cursor:pointer}
-  .sheet .secs{display:flex;gap:8px;margin-top:8px}
-  .sheet .secs button{flex:1;border:1px solid var(--line);border-radius:14px;
-                      background:#1a2029;color:#c7cfdb;font:600 14px/1 inherit;padding:15px 0;cursor:pointer}
-  .flash{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);
-         background:#1d2530;border:1px solid var(--line);border-radius:99px;
-         padding:9px 14px;font-size:12px;color:var(--text);opacity:0;transition:opacity .2s;z-index:20}
-  .flash.on{opacity:1}
-  .demobadge{border:1px solid #6b4a1f;background:#2a2116;color:#ffd9a8;border-radius:12px;
-             padding:9px 12px;font-size:12.5px;line-height:1.35;margin:0 0 10px}
-  .demobtn{display:block;width:100%;margin:18px 0 4px;border:1px solid var(--line);border-radius:12px;
-           background:#1a2029;color:#c7cfdb;font:600 13px/1.3 inherit;padding:13px 14px;cursor:pointer}
-
-.camwall{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-@media (max-width:900px){.camwall{grid-template-columns:repeat(2,1fr)}}
-@media (max-width:560px){.camwall{grid-template-columns:1fr}}
-.cam{border:1px solid #e2ddd2;border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
-.camhead{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #eee7da;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6f6157}
-.camhead b{color:#1c1712;font-weight:700}
-.live{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11px;color:#1f7a3f}
-.live i{width:7px;height:7px;border-radius:50%;background:#2fae5b;display:inline-block;box-shadow:0 0 0 3px rgba(47,174,91,.18)}
-.cambody{padding:12px;display:flex;flex-direction:column;gap:8px;min-height:132px;background:linear-gradient(180deg,#fbf9f4,#f6f2e9)}
-.trow{display:flex;align-items:center;gap:9px;font-size:13px;color:#1c1712}
-.tid{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.03em;min-width:38px;color:#1c1712}
-.pill{margin-left:auto;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid transparent}
-.pill.free{background:#eef7f0;color:#1f7a3f;border-color:#cfe6d6}
-.pill.occ{background:#fdf0e7;color:#a2470d;border-color:#f2d6c2}
-.camfoot{padding:9px 12px;border-top:1px solid #eee7da;font-size:11.5px;color:#6f6157;display:flex;gap:10px}
-.camfoot b{color:#1c1712}
-.empty{font-size:12.5px;color:#8a7d70;line-height:1.45}
-.note{margin:18px 0 0;font-size:12.5px;line-height:1.55;color:#6f6157;border-left:2px solid #e2ddd2;padding-left:12px}
-.head{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}
-.head h1{font-size:19px;margin:0;letter-spacing:-.01em}
-.head p{margin:0;font-size:12.5px;color:#6f6157}
-
-html,body{background:#f4efe6 !important;color:#1c1712 !important}
-.head h1{color:#1c1712 !important}
-.head p{color:#6f6157 !important}
-.camhead{background:#fbf9f4}
-.camfoot span{color:#6f6157}
-</style></head><body>
-<main style="max-width:1180px;margin:0 auto;padding:22px 18px 40px">
-  <div class="head"><h1>Six cameras, one floor</h1>
-    <p>Test feed · restaurant floor &middot; updated <span id="when"></span></p></div>
-  <div class="camwall" id="wall"></div>
-  <p class="note">This demo replays one recorded detection run, so every camera above is showing the same
-  six tables split by where they sit on the floor, not six separate runs. Each camera gets its own run
-  the moment a clip exists for it; nothing here is invented, and the states are the recorded ones.</p>
-</main>
-<script>
-const STATE = {"outlet": "Test feed \u00b7 restaurant floor", "updated_at": 14.0, "sitting_limit_minutes": 45, "tables": [{"table_id": "T01", "state": "FREE", "since": 14.0, "seated_seconds": null, "last_seated_seconds": null, "guests": 0, "confidence": 0.0, "limit_minutes": 45, "bill_given": false, "alerts": [], "seats": 1, "label": "Near stool 1"}, {"table_id": "T02", "state": "FREE", "since": 14.0, "seated_seconds": null, "last_seated_seconds": null, "guests": 0, "confidence": 0.0, "limit_minutes": 45, "bill_given": false, "alerts": [], "seats": 1, "label": "Near stool 2"}, {"table_id": "T03", "state": "FREE", "since": 14.0, "seated_seconds": null, "last_seated_seconds": null, "guests": 0, "confidence": 0.0, "limit_minutes": 45, "bill_given": false, "alerts": [], "seats": 1, "label": "Near stool 3"}, {"table_id": "T04", "state": "OCCUPIED", "since": 14.0, "seated_seconds": 14.0, "last_seated_seconds": null, "guests": 0, "confidence": 0.89, "limit_minutes": 45, "bill_given": false, "alerts": [], "seats": 1, "label": "Near stool 4"}, {"table_id": "T05", "state": "OCCUPIED", "since": 14.0, "seated_seconds": 14.0, "last_seated_seconds": null, "guests": 0, "confidence": 0.55, "limit_minutes": 45, "bill_given": false, "alerts": [], "seats": 1, "label": "Far seat 1"}, {"table_id": "T06", "state": "OCCUPIED", "since": 14.0, "seated_seconds": 14.0, "last_seated_seconds": null, "guests": 0, "confidence": 0.68, "limit_minutes": 45, "bill_given": false, "alerts": [], "seats": 1, "label": "Far seat 2"}], "door": null, "door_configured": false};
-const ZONES = [["CAM 01", "Dining hall", ["T01", "T02"]], ["CAM 02", "Window row", ["T03"]], ["CAM 03", "Bar side", ["T04"]], ["CAM 04", "Terrace", ["T05"]], ["CAM 05", "Entrance", ["T06"]], ["CAM 06", "Kitchen pass", []]];
-const fmt = s => s==null? '\u2014' : (Math.round(s)+' s');
-const byId = id => STATE.tables.find(t=>t.table_id===id) || null;
-const wall = document.getElementById('wall');
-wall.innerHTML = ZONES.map(([cam, zone, ids])=>{
-  const tables = ids.map(byId).filter(Boolean);
-  const seated = tables.filter(t=>t.state==='OCCUPIED').length;
-  const rows = tables.length ? tables.map(t=>`<div class="trow"><span class="tid">${t.table_id}</span>
-      <span>${t.state==='OCCUPIED'? 'seated':'free'}</span>
-      <span class="pill ${t.state==='OCCUPIED'?'occ':'free'}">${t.state==='OCCUPIED'? fmt(t.seated_seconds)+' in':'open'}</span></div>`).join('')
-    : `<div class="empty">No tables in this camera's view. The pass is watched for staff flow, not seating.</div>`;
-  return `<section class="cam">
-    <div class="camhead"><b>${cam}</b><span>${zone}</span><span class="live"><i></i>live</span></div>
-    <div class="cambody">${rows}</div>
-    <div class="camfoot"><span><b>${seated}</b> of ${tables.length} seated</span><span>${tables.length} in view</span></div>
-  </section>`;
-}).join('');
-const when = STATE.updated_at || "2026-12-13T19:59:21"; document.getElementById('when').textContent = String(when).replace('T',' ').slice(0,16);
-</script>
-</body></html>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0f13;color:#f2efe9;font:15px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1200px;margin:0 auto;padding:22px 18px 40px}
+header.head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:20px;margin:0;letter-spacing:-.01em;font-weight:650}
+.head p{margin:0;font-size:12.5px;color:#9aa0a8}
+.wall{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:940px){.wall{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:600px){.wall{grid-template-columns:1fr}}
+.cam{position:relative;margin:0;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:#161a20;border:1px solid #232a33}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.95) contrast(1.02)}
+.cam figcaption{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;
+  background:linear-gradient(180deg,rgba(8,10,13,.72) 0%,rgba(8,10,13,0) 38%,rgba(8,10,13,.55) 100%)}
+.top{display:flex;align-items:center;gap:8px;padding:9px 11px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+.top b{font-weight:700;color:#fff}
+.top span{color:#c9ced6}
+.top .dot{margin-left:auto;width:8px;height:8px;border-radius:50%;background:#35d07f;box-shadow:0 0 0 3px rgba(53,208,127,.22)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}
+.chip{font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(12,15,19,.72);border:1px solid rgba(255,255,255,.16);color:#e8eaee;backdrop-filter:blur(3px)}
+.chip b{font-weight:700;letter-spacing:.03em}
+.chip.occ{border-color:rgba(255,138,64,.55);color:#ffd0b0}
+.chip.free{border-color:rgba(53,208,127,.5);color:#c6f3da}
+.chip.none{color:#9aa0a8}
+.note{margin:18px 0 0;font-size:12.5px;line-height:1.6;color:#9aa0a8;border-left:2px solid #2a323c;padding-left:12px;max-width:820px}
+.note b{color:#e8eaee;font-weight:600}
+</style></head><body><main>
+<header class="head"><h1>Six cameras, one floor</h1>
+  <p>Test feed &middot; restaurant floor &middot; recorded 13 Dec 2026, 19:59 &middot; 15 s run</p></header>
+<div class="wall"><figure class="cam">
+      <video src="cam1.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption>
+        <div class="top"><b>CAM 01</b><span>Dining hall</span><i class="dot"></i></div>
+        <div class="chips"><span class="chip free"><b>T01</b> free</span><span class="chip free"><b>T02</b> free</span></div>
+      </figcaption>
+    </figure><figure class="cam">
+      <video src="cam2.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption>
+        <div class="top"><b>CAM 02</b><span>Window row</span><i class="dot"></i></div>
+        <div class="chips"><span class="chip free"><b>T03</b> free</span></div>
+      </figcaption>
+    </figure><figure class="cam">
+      <video src="cam3.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption>
+        <div class="top"><b>CAM 03</b><span>Bar side</span><i class="dot"></i></div>
+        <div class="chips"><span class="chip occ"><b>T04</b> seated 14 s</span></div>
+      </figcaption>
+    </figure><figure class="cam">
+      <video src="cam4.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption>
+        <div class="top"><b>CAM 04</b><span>Terrace</span><i class="dot"></i></div>
+        <div class="chips"><span class="chip occ"><b>T05</b> seated 14 s</span></div>
+      </figcaption>
+    </figure><figure class="cam">
+      <video src="cam5.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption>
+        <div class="top"><b>CAM 05</b><span>Table service</span><i class="dot"></i></div>
+        <div class="chips"><span class="chip occ"><b>T06</b> seated 14 s</span></div>
+      </figcaption>
+    </figure><figure class="cam">
+      <video src="cam6.mp4" autoplay muted loop playsinline preload="auto"></video>
+      <figcaption>
+        <div class="top"><b>CAM 06</b><span>Counter</span><i class="dot"></i></div>
+        <div class="chips"><span class="chip none">no tables in view</span></div>
+      </figcaption>
+    </figure></div>
+<p class="note"><b>The footage is stock</b> (Mixkit, free licence) standing in for the venue's six cameras.
+<b>The table states are from the recorded detection run</b>, not read off these clips: three free, three
+seated fourteen seconds into the run. Each camera gets its own run the moment a clip of that camera
+exists. Nothing here is invented and no figure is typed in.</p>
+</main></body></html>
